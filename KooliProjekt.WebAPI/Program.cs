@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using KooliProjekt.Application.Infrastructure.Files;
 using Microsoft.Extensions.Hosting;
 
 namespace KooliProjekt.WebAPI
@@ -37,6 +38,11 @@ namespace KooliProjekt.WebAPI
                 config.AddOpenBehavior(typeof(ValidationBehavior<,>));
                 config.AddOpenBehavior(typeof(TransactionalBehavior<,>));
             });
+            var filesRoot = builder.Configuration["FilesRoot"];
+
+            builder.Services.AddSingleton<IFileClient>(
+                new LocalFileClient(filesRoot)
+            );
 
             var app = builder.Build();
 
@@ -49,9 +55,11 @@ namespace KooliProjekt.WebAPI
             app.UseAuthorization();
 
             app.MapControllers();
+            
 
             using (var scope = app.Services.CreateScope())
             using (var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>())
+
             {
                 dbContext.Database.Migrate();
 
