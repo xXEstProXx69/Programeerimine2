@@ -1,9 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Formats.Asn1;
 using System.Linq;
-using System.Text;
-
+using KooliProjekt.Application.Authentication;
 
 namespace KooliProjekt.Application.Data
 {
@@ -13,17 +11,34 @@ namespace KooliProjekt.Application.Data
 
         public static void Generate(ApplicationDbContext context)
         {
-
-            if (context.Customers.Any())
+            if (!context.Customers.Any())
             {
-                return;
+                SeedCustomers(context);
+                SeedProjects(context);
+                SeedTasks(context);
+                SeedWorklogs(context);
             }
-            SeedCustomers(context);
-            SeedProjects(context);
-            SeedTasks(context);
-            SeedWorklogs(context);
-        }
 
+            var admin = context.Customers
+                .FirstOrDefault(c => c.CustomerName == "JaanTamm");
+
+            if (admin != null)
+            {
+                admin.PasswordHash = PasswordHelper.Hash("Admin123!");
+                admin.IsAdmin = true;
+            }
+
+            var regularUser = context.Customers
+                .FirstOrDefault(c => c.CustomerName == "KatiKask");
+
+            if (regularUser != null)
+            {
+                regularUser.PasswordHash = PasswordHelper.Hash("User123!");
+                regularUser.IsAdmin = false;
+            }
+
+            context.SaveChanges();
+        }
 
 
 
@@ -33,41 +48,51 @@ namespace KooliProjekt.Application.Data
             var customers = new List<Customer>()
             {
 
-                new Customer { CustomerName = "AlarKaris", PasswordHash = "hash12345" },
-                new Customer { CustomerName = "AllarJüri", PasswordHash = "hash67890" },
-                new Customer { CustomerName = "MariTamm", PasswordHash = "hash24680" },
-                new Customer { CustomerName = "JaanTamm", PasswordHash = "hash13579" },
-                new Customer { CustomerName = "KatiKask", PasswordHash = "hash98765" },
-                new Customer { CustomerName = "MartinSaar", PasswordHash = "hash54321" },
-                new Customer { CustomerName = "LiisPärn", PasswordHash = "hash11223" },
-                new Customer { CustomerName = "KarlMets", PasswordHash = "hash44556" },
-                new Customer { CustomerName = "AnnaSepp", PasswordHash = "hash77889" },
-                new Customer { CustomerName = "PeeterKukk", PasswordHash = "hash99887" },
-                new Customer { CustomerName = "LauraIlves", PasswordHash = "hash66778" },
-                new Customer { CustomerName = "RasmusRebane", PasswordHash = "hash33445" },
-                new Customer { CustomerName = "HelenOja", PasswordHash = "hash55667" },
-                new Customer { CustomerName = "MarkoPõder", PasswordHash = "hash88990" },
-                new Customer { CustomerName = "EleriKuusk", PasswordHash = "hash22334" },
-                new Customer { CustomerName = "AndresLepp", PasswordHash = "hash77881" },
-                new Customer { CustomerName = "KristiMägi", PasswordHash = "hash99112" },
-                new Customer { CustomerName = "SiimVaher", PasswordHash = "hash44332" },
-                new Customer { CustomerName = "GreteAas", PasswordHash = "hash66554" },
-                new Customer { CustomerName = "TaaviLill", PasswordHash = "hash88776" },
-                new Customer { CustomerName = "PiretKivi", PasswordHash = "hash11998" },
-                new Customer { CustomerName = "MartenHallik", PasswordHash = "hash22446" },
-                new Customer { CustomerName = "EevaRand", PasswordHash = "hash33557" },
-                new Customer { CustomerName = "TanelAru", PasswordHash = "hash44668" },
-                new Customer { CustomerName = "SanderKaru", PasswordHash = "hash55779" },
-                new Customer { CustomerName = "MerleSild", PasswordHash = "hash66880" },
-                new Customer { CustomerName = "RobinPaju", PasswordHash = "hash77991" },
-                new Customer { CustomerName = "KadriTeder", PasswordHash = "hash88002" },
-                new Customer { CustomerName = "HenriKoppel", PasswordHash = "hash10112" },
-                new Customer { CustomerName = "BirgitSalu", PasswordHash = "hash20223" },
-                new Customer { CustomerName = "ErikPõld", PasswordHash = "hash30334" },
-                new Customer { CustomerName = "SandraKoit", PasswordHash = "hash40445" },
-                new Customer { CustomerName = "MihkelNurme", PasswordHash = "hash50556" },
-                new Customer { CustomerName = "AnuKalda", PasswordHash = "hash60667" },
-                new Customer { CustomerName = "RaulAas", PasswordHash = "hash70778" }
+new Customer
+{
+    CustomerName = "AlarKaris",
+    PasswordHash = PasswordHelper.Hash("Admin123!"),
+    IsAdmin = true
+},
+new Customer
+{
+    CustomerName = "AllarJüri",
+    PasswordHash = PasswordHelper.Hash("User123!"),
+    IsAdmin = false
+},
+                new Customer { CustomerName = "MariTamm", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "JaanTamm", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "KatiKask", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "MartinSaar", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "LiisPärn", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "KarlMets", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "AnnaSepp", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "PeeterKukk", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "LauraIlves", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "RasmusRebane", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "HelenOja", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "MarkoPõder", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "EleriKuusk", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "AndresLepp", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "KristiMägi", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "SiimVaher", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "GreteAas", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "TaaviLill", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "PiretKivi", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "MartenHallik", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "EevaRand", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "TanelAru", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "SanderKaru", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "MerleSild", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "RobinPaju", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "KadriTeder", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "HenriKoppel", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "BirgitSalu", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "ErikPõld", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "SandraKoit", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "MihkelNurme", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "AnuKalda", PasswordHash = PasswordHelper.Hash("User123!") },
+                new Customer { CustomerName = "RaulAas", PasswordHash = PasswordHelper.Hash("User123!") }
 
             };
             context.Customers.AddRange(customers);

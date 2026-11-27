@@ -1,0 +1,29 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/api/Authentication/authenticate'
+order: 1000
+headers:
+  Content-Type: application/json
+auth:
+  type: noauth
+body:
+  type: json
+  content: |-
+    {
+      "userName": "{{username}}",
+      "password": "{{password}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      if (pm.response.code === 200) {
+          let token = pm.response.text().trim();
+          try {
+              const json = JSON.parse(token);
+              token = typeof json === 'string' ? json : (json.value || json.token || json.accessToken || token);
+          } catch (e) {}
+          token = token.replace(/^"|"$/g, '');
+          pm.collectionVariables.set('token', token);
+          console.log('Token saved');
+      }

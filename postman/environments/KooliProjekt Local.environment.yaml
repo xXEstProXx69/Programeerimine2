@@ -1,0 +1,9 @@
+name: KooliProjekt Local
+values:
+  - key: username
+    value: ''
+    enabled: true
+  - key: password
+    value: ''
+    type: secret
+    enabled: true

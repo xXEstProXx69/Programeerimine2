@@ -2,13 +2,15 @@
 using System.Threading.Tasks;
 using KooliProjekt.Application.Features.Customers;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KooliProjekt.WebAPI.Controllers
 {
+    
     [ApiController]
     [Route("api/[controller]")]
-    public class CustomerController : ApiControllerBase
+    public class CustomerController : AdminApiBaseController
     {
         private readonly IMediator _mediator;
 

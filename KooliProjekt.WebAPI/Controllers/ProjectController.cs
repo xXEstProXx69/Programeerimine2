@@ -5,12 +5,14 @@ using KooliProjekt.Application.Features.Projects.Files;
 using KooliProjekt.Application.Features.Tasks;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+
 
 namespace KooliProjekt.WebAPI.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    public class ProjectController : ApiControllerBase
+    public class ProjectController : AdminApiBaseController
     {
         private readonly IMediator _mediator;
 

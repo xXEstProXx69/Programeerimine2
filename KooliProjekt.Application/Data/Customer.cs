@@ -19,5 +19,9 @@ namespace KooliProjekt.Application.Data
         [Required,StringLength(255)]
 
         public string PasswordHash { get; set; }
+    
+
+       public bool IsAdmin { get; set; }
     }
+
 }

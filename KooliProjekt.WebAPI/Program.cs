@@ -1,12 +1,18 @@
+using System;
+using System.Text;
 using FluentValidation;
+using KooliProjekt.Application.Authentication.Jwt;
 using KooliProjekt.Application.Behaviors;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Infrastructure;
+using KooliProjekt.Application.Infrastructure.Files;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using KooliProjekt.Application.Infrastructure.Files;
 using Microsoft.Extensions.Hosting;
+using Microsoft.IdentityModel.Tokens;
 
 namespace KooliProjekt.WebAPI
 {
@@ -38,6 +44,42 @@ namespace KooliProjekt.WebAPI
                 config.AddOpenBehavior(typeof(ValidationBehavior<,>));
                 config.AddOpenBehavior(typeof(TransactionalBehavior<,>));
             });
+            var jwtSection = builder.Configuration.GetSection("Jwt");
+            if (jwtSection == null)
+            {
+                throw new Exception("JWT configuration section is missing in appsettings.json.");
+            }
+            var jwtKey = Encoding.UTF8.GetBytes(jwtSection["Key"]);
+
+            builder.Services.AddAuthentication(options =>
+            {
+                options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+                options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+                options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
+            }).AddJwtBearer(options =>
+            {
+                options.RequireHttpsMetadata = false;
+                options.SaveToken = true;
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = new SymmetricSecurityKey(jwtKey),
+                    ValidateIssuer = true,
+                    ValidIssuer = jwtSection["Issuer"],
+                    ValidateAudience = true,
+                    ValidAudience = jwtSection["Audience"],
+                    ClockSkew = TimeSpan.Zero,
+                };
+            });
+            var jwtSettings = new JwtSettings(builder.Configuration);
+            builder.Services.AddSingleton(jwtSettings);
+            builder.Services.AddSingleton<JwtTokenBuilder>();
+            builder.Services.AddHttpContextAccessor();
+            builder.Services.AddScoped<IUserProvider, WebUserProvider>();
+            builder.Services.AddAuthorization();
+
+
+
             var filesRoot = builder.Configuration["FilesRoot"];
 
             builder.Services.AddSingleton<IFileClient>(
@@ -52,7 +94,9 @@ namespace KooliProjekt.WebAPI
                 app.UseSwaggerUI();
             }
 
+            app.UseAuthentication();
             app.UseAuthorization();
+            
 
             app.MapControllers();
             

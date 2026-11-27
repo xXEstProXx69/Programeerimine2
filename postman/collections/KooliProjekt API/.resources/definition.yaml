@@ -1,0 +1,10 @@
+$kind: collection
+name: KooliProjekt API
+variables:
+  - key: base_url
+    value: 'http://localhost:5086'
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{token}}'

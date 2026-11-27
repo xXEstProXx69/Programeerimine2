@@ -4,12 +4,14 @@ using KooliProjekt.Application.Features.Worklog.FileHandling;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 
 namespace KooliProjekt.WebAPI.Controllers
 {
+
     [ApiController]
     [Route("api/[controller]")]
-    public class WorkLogController : ApiControllerBase
+    public class WorkLogController : AdminApiBaseController
     {
         private readonly IMediator _mediator;
 
