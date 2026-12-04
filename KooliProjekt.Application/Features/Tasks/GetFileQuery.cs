@@ -2,7 +2,7 @@ using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using System.IO;
 
-namespace KooliProjekt.Application.Features.Tasks.FileHandling
+namespace KooliProjekt.Application.Features.Tasks
 {
     public class GetFileQuery : IRequest<OperationResult<FileResult>>
     {

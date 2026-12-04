@@ -21,7 +21,6 @@ namespace KooliProjekt.WebAPI.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> Authenticate([FromBody] AuthenticateCommand query)
         {
-            var password = PasswordHelper.Hash(query.Password);
             var response = await _mediator.Send(query);
 
             return Result(response);

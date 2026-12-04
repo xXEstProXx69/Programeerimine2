@@ -1,7 +1,5 @@
 ﻿using KooliProjekt.Application.Infrastructure;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.SignalR;
-using System.Linq;
 using System.Security.Claims;
 
 namespace KooliProjekt.WebAPI
@@ -17,16 +15,15 @@ namespace KooliProjekt.WebAPI
 
         public int? UserId()
         {
-            var claim = _httpContextAccessor.HttpContext.User.Claims
-                .Where(claim => claim.Type == ClaimTypes.NameIdentifier)
-                .FirstOrDefault();
+            var claim = _httpContextAccessor.HttpContext?.User
+                .FindFirst(ClaimTypes.NameIdentifier);
 
-            if (claim == null)
+            if (claim == null || !int.TryParse(claim.Value, out var userId))
             {
                 return null;
             }
 
-            return int.Parse(claim.Value);
+            return userId;
         }
     }
 }

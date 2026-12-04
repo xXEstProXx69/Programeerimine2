@@ -1,11 +1,21 @@
 ﻿using System.IO;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Features.Projects;
-using KooliProjekt.Application.Features.Projects.Files;
-using KooliProjekt.Application.Features.Tasks;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using KooliProjekt.Application.Features.Tasks;
+using KooliProjekt.Application.Features.Projects;
+using ProjectAddFileCommand =
+    KooliProjekt.Application.Features.Projects.AddFileCommand;
+
+using ProjectDeleteFileCommand =
+    KooliProjekt.Application.Features.Projects.DeleteFileCommand;
+
+using ProjectGetFileQuery =
+    KooliProjekt.Application.Features.Projects.GetFileQuery;
+
+using ProjectListFilesQuery =
+    KooliProjekt.Application.Features.Projects.ListFilesQuery;
 
 
 namespace KooliProjekt.WebAPI.Controllers
@@ -67,7 +77,7 @@ namespace KooliProjekt.WebAPI.Controllers
 
             using var stream = request.File.OpenReadStream();
 
-            var command = new AddFileCommand
+            var command = new ProjectAddFileCommand
             {
                 Id = id,
                 FileName = Path.GetFileName(request.File.FileName),
@@ -83,7 +93,7 @@ namespace KooliProjekt.WebAPI.Controllers
             int id,
             string fileName)
         {
-            var command = new DeleteFileCommand
+            var command = new ProjectDeleteFileCommand
             {
                 Id = id,
                 FileName = fileName
@@ -98,7 +108,7 @@ namespace KooliProjekt.WebAPI.Controllers
             int id,
             string fileName)
         {
-            var query = new GetFileQuery
+            var query = new ProjectGetFileQuery
             {
                 Id = id,
                 FileName = fileName
@@ -125,7 +135,7 @@ namespace KooliProjekt.WebAPI.Controllers
         [HttpGet("{id}/files")]
         public async Task<IActionResult> ListFiles(int id)
         {
-            var query = new ListFilesQuery { Id = id };
+            var query = new ProjectListFilesQuery { Id = id };
             var result = await _mediator.Send(query);
             return Result(result);
         }

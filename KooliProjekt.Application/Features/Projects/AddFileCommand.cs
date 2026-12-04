@@ -3,7 +3,7 @@ using System.IO;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 
-namespace KooliProjekt.Application.Features.Projects.Files
+namespace KooliProjekt.Application.Features.Projects
 {
     public class AddFileCommand : IRequest<OperationResult>
     {

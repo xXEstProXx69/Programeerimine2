@@ -2,7 +2,7 @@ using System.IO;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 
-namespace KooliProjekt.Application.Features.Worklog.FileHandling
+namespace KooliProjekt.Application.Features.Worklog
 {
     public class AddFileCommand : IRequest<OperationResult>
     {

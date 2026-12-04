@@ -54,6 +54,10 @@ namespace KooliProjekt.Application.Features.Authentication
             {
                 claims.Add(new Claim(ClaimTypes.Role, "Admin"));
             }
+            else
+            {
+                claims.Add(new Claim(ClaimTypes.Role, "User"));
+            }
 
             var token = _tokenBuilder.GenerateToken(claims.ToArray());
 

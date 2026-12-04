@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace KooliProjekt.Application.Features.Worklog.FileHandling
+namespace KooliProjekt.Application.Features.Worklog
 {
     public class DeleteFileCommandValidator : AbstractValidator<DeleteFileCommand>
     {

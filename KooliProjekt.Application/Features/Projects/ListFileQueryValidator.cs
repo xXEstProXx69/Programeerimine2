@@ -1,6 +1,6 @@
 ﻿using FluentValidation;
 
-namespace KooliProjekt.Application.Features.Projects.Files
+namespace KooliProjekt.Application.Features.Projects
 {
     public class ListFilesQueryValidator : AbstractValidator<ListFilesQuery>
     {

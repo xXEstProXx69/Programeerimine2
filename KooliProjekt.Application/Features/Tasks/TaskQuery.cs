@@ -1,5 +1,4 @@
-﻿
-using KooliProjekt.Application.Dto;
+﻿using KooliProjekt.Application.Dto;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 

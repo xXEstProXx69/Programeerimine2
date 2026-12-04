@@ -1,6 +1,5 @@
 ﻿using System.IO;
 using KooliProjekt.Application.Features.Worklog;
-using KooliProjekt.Application.Features.Worklog.FileHandling;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;

@@ -7,7 +7,7 @@ using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
-namespace KooliProjekt.Application.Features.Tasks.FileHandling
+namespace KooliProjekt.Application.Features.Tasks
 {
     public class ListFilesQueryHandler : IRequestHandler<ListFilesQuery, OperationResult<List<string>>>
     {

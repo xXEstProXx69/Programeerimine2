@@ -6,7 +6,7 @@ using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
-namespace KooliProjekt.Application.Features.Worklog.FileHandling
+namespace KooliProjekt.Application.Features.Worklog
 {
     public class AddFileCommandHandler : IRequestHandler<AddFileCommand, OperationResult>
     {
