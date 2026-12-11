@@ -1,50 +1,44 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using TaskEntity = KooliProjekt.Application.Data.Task;
+
 namespace KooliProjekt.Application.Features.Tasks
 {
     public class SaveTaskCommandHandler : IRequestHandler<SaveTaskCommand, OperationResult>
     {
-        private readonly ApplicationDbContext _dbContext;
+        private readonly ITaskRepository _repository;
 
-        public SaveTaskCommandHandler(ApplicationDbContext dbContext)
+        public SaveTaskCommandHandler(ITaskRepository repository)
         {
-            _dbContext = dbContext;
+            _repository = repository;
         }
 
         public async Task<OperationResult> Handle(SaveTaskCommand request, CancellationToken cancellationToken)
         {
             var result = new OperationResult();
-
-            var taskExists = await _dbContext.Tasks
-                .AnyAsync(task => task.Id == request.Id);
-            if (!taskExists)
-            {
-                return result.AddPropertyError("Id", "Cannot find task with ID " + request.Id);
-            }
-
-            var task = new TaskEntity();
+            TaskEntity task;
 
             if (request.Id == 0)
             {
-                _dbContext.Add(task);
+                task = new TaskEntity();
             }
             else
             {
-                task = await _dbContext.FindAsync<TaskEntity>(request.Id);
+                task = await _repository.GetByIdAsync(request.Id);
+
+                if (task == null)
+                    return result.AddPropertyError("Id", "Cannot find task with ID " + request.Id);
             }
 
             task.Title = request.Title;
-            task.Id = request.UserId;
 
-            await _dbContext.SaveChangesAsync();
+            if (request.Id == 0)
+                await _repository.AddAsync(task);
+            else
+                await _repository.UpdateAsync(task);
 
             return result;
         }

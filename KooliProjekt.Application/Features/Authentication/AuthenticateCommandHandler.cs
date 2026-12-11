@@ -1,12 +1,11 @@
 ﻿using KooliProjekt.Application.Authentication;
 using KooliProjekt.Application.Authentication.Jwt;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using System;
-using System.Collections.Generic;
 using System.Linq;
+using System.Collections.Generic;
 using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
@@ -17,26 +16,26 @@ namespace KooliProjekt.Application.Features.Authentication
     {
         private const string InvalidCredentialsError = "Invalid e-mail or password.";
 
-        private readonly ApplicationDbContext _dbContext;
+        private readonly ICustomerRepository _customerRepository;
         private readonly JwtTokenBuilder _tokenBuilder;
 
-        public AuthenticateCommandHandler(ApplicationDbContext dbContext, JwtTokenBuilder tokenBuilder)
+        public AuthenticateCommandHandler(
+            ICustomerRepository customerRepository,
+            JwtTokenBuilder tokenBuilder)
         {
-            _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
-            _tokenBuilder = tokenBuilder ?? throw new ArgumentNullException(nameof(tokenBuilder));
+            _customerRepository = customerRepository;
+            _tokenBuilder = tokenBuilder;
         }
 
-        public async Task<OperationResult<string>> Handle(AuthenticateCommand request, CancellationToken cancellationToken)
+        public async Task<OperationResult<string>> Handle(
+            AuthenticateCommand request,
+            CancellationToken cancellationToken)
         {
-            if (request == null)
-            {
-                throw new ArgumentNullException(nameof(request));
-            }
-
             var response = new OperationResult<string>();
 
-            var user = await _dbContext.Customers
-                .FirstOrDefaultAsync(u => u.CustomerName == request.UserName, cancellationToken);
+            var customers = await _customerRepository.ListAsync(1, int.MaxValue);
+            var user = customers.Results.FirstOrDefault(
+                u => u.CustomerName == request.UserName);
 
             if (user == null || !PasswordHelper.Verify(request.Password, user.PasswordHash))
             {
@@ -51,17 +50,11 @@ namespace KooliProjekt.Application.Features.Authentication
             };
 
             if (user.IsAdmin)
-            {
                 claims.Add(new Claim(ClaimTypes.Role, "Admin"));
-            }
             else
-            {
                 claims.Add(new Claim(ClaimTypes.Role, "User"));
-            }
 
-            var token = _tokenBuilder.GenerateToken(claims.ToArray());
-
-            response.Value = token;
+            response.Value = _tokenBuilder.GenerateToken(claims.ToArray());
 
             return response;
         }

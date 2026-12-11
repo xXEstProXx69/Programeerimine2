@@ -1,41 +1,44 @@
-﻿
-using System.Linq;
+﻿using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Dto;
 using KooliProjekt.Application.Infrastructure.Paging;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Customers
 {
     public class ListCustomerQueryHandler
         : IRequestHandler<ListCustomerQuery, OperationResult<PagedResult<CustomerListDto>>>
     {
-        private readonly ApplicationDbContext _dbContext;
+        private readonly ICustomerRepository _customerRepository;
 
-        public ListCustomerQueryHandler(ApplicationDbContext dbContext)
+        public ListCustomerQueryHandler(ICustomerRepository customerRepository)
         {
-            _dbContext = dbContext;
+            _customerRepository = customerRepository;
         }
 
         public async Task<OperationResult<PagedResult<CustomerListDto>>> Handle(
             ListCustomerQuery request,
             CancellationToken cancellationToken)
         {
-            var query = _dbContext.Customers
-                .AsNoTracking()
-               .Select(c => new CustomerListDto
-{
-    Id = c.Id,
-    CustomerName = c.CustomerName
-});
-
-            var result = await query.GetPagedAsync(
+            var value = await _customerRepository.ListAsync(
                 request.Page,
                 request.PageSize);
+
+            var result = new PagedResult<CustomerListDto>
+            {
+                CurrentPage = value.CurrentPage,
+                PageSize = value.PageSize,
+                PageCount = value.PageCount,
+                RowCount = value.RowCount,
+                Results = value.Results.Select(c => new CustomerListDto
+                {
+                    Id = c.Id,
+                    CustomerName = c.CustomerName
+                }).ToList()
+            };
 
             return new OperationResult<PagedResult<CustomerListDto>>(result);
         }

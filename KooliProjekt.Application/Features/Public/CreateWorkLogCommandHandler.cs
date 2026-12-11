@@ -1,26 +1,29 @@
-﻿using System;
+﻿using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Dto;
 using KooliProjekt.Application.Infrastructure;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Public
 {
     public class CreateWorkLogCommandHandler
         : IRequestHandler<CreateWorkLogCommand, OperationResult<WorkLogDto>>
     {
-        private readonly ApplicationDbContext _dbContext;
+        private readonly ITaskRepository _taskRepository;
+        private readonly IWorkLogRepository _workLogRepository;
         private readonly IUserProvider _userProvider;
 
         public CreateWorkLogCommandHandler(
-            ApplicationDbContext dbContext,
+            ITaskRepository taskRepository,
+            IWorkLogRepository workLogRepository,
             IUserProvider userProvider)
         {
-            _dbContext = dbContext;
+            _taskRepository = taskRepository;
+            _workLogRepository = workLogRepository;
             _userProvider = userProvider;
         }
 
@@ -31,10 +34,8 @@ namespace KooliProjekt.Application.Features.Public
             var userId = _userProvider.UserId();
 
             if (userId == null)
-            {
                 return new OperationResult<WorkLogDto>()
                     .AddError("User is not authenticated.");
-            }
 
             if (request.TaskId <= 0 || request.Hours <= 0 ||
                 string.IsNullOrWhiteSpace(request.Worker))
@@ -43,18 +44,16 @@ namespace KooliProjekt.Application.Features.Public
                     .AddError("TaskId, Hours and Worker are required. Hours must be greater than zero.");
             }
 
-            var task = await _dbContext.Tasks
-                .FirstOrDefaultAsync(
-                    t => t.Id == request.TaskId &&
-                         t.ProjektId != null &&
-                         t.Projekt.CustomerId == userId.Value,
-                    cancellationToken);
+            var tasks = await _taskRepository.ListAsync(1, int.MaxValue);
+
+            var task = tasks.Results.FirstOrDefault(t =>
+                t.Id == request.TaskId &&
+                t.Projekt != null &&
+                t.Projekt.CustomerId == userId.Value);
 
             if (task == null)
-            {
                 return new OperationResult<WorkLogDto>()
                     .AddError("Task not found or you do not have access to it.");
-            }
 
             var workLog = new WorkLog
             {
@@ -65,9 +64,7 @@ namespace KooliProjekt.Application.Features.Public
                 Description = request.Description
             };
 
-            _dbContext.WorkLogs.Add(workLog);
-
-            await _dbContext.SaveChangesAsync(cancellationToken);
+            await _workLogRepository.AddAsync(workLog);
 
             var dto = new WorkLogDto
             {

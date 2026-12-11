@@ -1,61 +1,55 @@
 ﻿using System.Threading;
 using System.Threading.Tasks;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Projects
 {
-    public class SaveProjektCommandHandler: IRequestHandler<SaveProjektCommand, OperationResult>
+    public class SaveProjektCommandHandler : IRequestHandler<SaveProjektCommand, OperationResult>
     {
-        private readonly ApplicationDbContext _dbContext;
+        private readonly IProjektRepository _projektRepository;
+        private readonly ICustomerRepository _customerRepository;
 
-        public SaveProjektCommandHandler(ApplicationDbContext dbContext)
+        public SaveProjektCommandHandler(
+            IProjektRepository projektRepository,
+            ICustomerRepository customerRepository)
         {
-            _dbContext = dbContext;
+            _projektRepository = projektRepository;
+            _customerRepository = customerRepository;
         }
 
-        public async Task<OperationResult> Handle(
-            SaveProjektCommand request,
-            CancellationToken cancellationToken)
+        public async Task<OperationResult> Handle(SaveProjektCommand request, CancellationToken cancellationToken)
         {
             var result = new OperationResult();
 
-            var projektExists = await _dbContext.Projekts
-                .AnyAsync(p => p.Id == request.Id, cancellationToken);
+            var customer = await _customerRepository.GetByIdAsync(request.UserId);
 
-            if (!projektExists)
-            {
-                return result.AddPropertyError(
-                    "Id",
-                    "Cannot find project with ID " + request.Id);
-            }
+            if (customer == null)
+                return result.AddPropertyError("UserId", "Cannot find user with ID " + request.UserId);
 
             Projekt projekt;
 
             if (request.Id == 0)
             {
                 projekt = new Projekt();
-                _dbContext.Projekts.Add(projekt);
             }
             else
             {
-                projekt = await _dbContext.Projekts
-                    .FirstOrDefaultAsync(p => p.Id == request.Id, cancellationToken);
+                projekt = await _projektRepository.GetByIdAsync(request.Id);
 
                 if (projekt == null)
-                {
-                    return result.AddPropertyError(
-                        "Id",
-                        "Cannot find project with ID " + request.Id);
-                }
+                    return result.AddPropertyError("Id", "Cannot find project with ID " + request.Id);
             }
 
             projekt.Name = request.Title;
-            projekt.CustomerId = request.Id;
+            projekt.CustomerId = request.UserId;
 
-            await _dbContext.SaveChangesAsync(cancellationToken);
+            if (request.Id == 0)
+                await _projektRepository.AddAsync(projekt);
+            else
+                await _projektRepository.UpdateAsync(projekt);
 
             return result;
         }

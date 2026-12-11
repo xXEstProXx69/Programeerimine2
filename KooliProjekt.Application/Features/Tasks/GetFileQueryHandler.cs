@@ -1,30 +1,28 @@
 using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Files;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Tasks
 {
     public class GetFileQueryHandler : IRequestHandler<GetFileQuery, OperationResult<FileResult>>
     {
-        private readonly ApplicationDbContext _dbContext;
+        private readonly ITaskRepository _repository;
         private readonly IFileClient _fileClient;
 
-        public GetFileQueryHandler(ApplicationDbContext dbContext, IFileClient fileClient)
+        public GetFileQueryHandler(ITaskRepository repository, IFileClient fileClient)
         {
-            _dbContext = dbContext;
+            _repository = repository;
             _fileClient = fileClient;
         }
 
         public async Task<OperationResult<FileResult>> Handle(GetFileQuery request, CancellationToken cancellationToken)
         {
-            var exists = await _dbContext.Tasks.AnyAsync(
-                e => e.Id == request.Id, cancellationToken);
+            var entity = await _repository.GetByIdAsync(request.Id);
 
-            if (!exists)
+            if (entity == null)
                 return new OperationResult<FileResult>().AddError("Task not found.");
 
             var fileStore = $"{FileStore.Tasks}/{request.Id}";

@@ -1,52 +1,67 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
-namespace KooliProjekt.Application.Features.Customers;
-
-
-public class SaveCustomerCommandHandler : IRequestHandler<SaveCustomerCommand, OperationResult>
+namespace KooliProjekt.Application.Features.Customers
 {
-    private readonly ApplicationDbContext _dbContext;
-
-    public SaveCustomerCommandHandler(ApplicationDbContext dbContext)
+    public class SaveCustomerCommandHandler
+        : IRequestHandler<SaveCustomerCommand, OperationResult>
     {
-        _dbContext = dbContext;
-    }
+        private readonly ICustomerRepository _customerRepository;
 
-    public async Task<OperationResult> Handle(SaveCustomerCommand request, CancellationToken cancellationToken)
-    {
-        var result = new OperationResult();
-
-        var userExists = await _dbContext.Customers
-            .AnyAsync(user => user.Id == request.UserId);
-        if (!userExists)
+        public SaveCustomerCommandHandler(ICustomerRepository customerRepository)
         {
-            return result.AddPropertyError("UserId", "Cannot find user with ID " + request.UserId);
+            _customerRepository = customerRepository;
         }
 
-        var customer = new Customer();
-
-        if (request.Id == 0)
+        public async Task<OperationResult> Handle(
+            SaveCustomerCommand request,
+            CancellationToken cancellationToken)
         {
-            _dbContext.Add(customer);
+            var result = new OperationResult();
+
+            var user = await _customerRepository.GetByIdAsync(request.UserId);
+
+            if (user == null)
+            {
+                return result.AddPropertyError(
+                    "UserId",
+                    "Cannot find user with ID " + request.UserId);
+            }
+
+            var customer = new Customer();
+
+            if (request.Id == 0)
+            {
+                customer.Id = request.UserId;
+            }
+            else
+            {
+                customer = await _customerRepository.GetByIdAsync(request.Id);
+
+                if (customer == null)
+                {
+                    return result.AddPropertyError(
+                        "Id",
+                        "Cannot find customer with ID " + request.Id);
+                }
+            }
+
+            customer.CustomerName = request.Title;
+
+            if (request.Id == 0)
+            {
+                await _customerRepository.AddAsync(customer);
+            }
+            else
+            {
+                await _customerRepository.UpdateAsync(customer);
+            }
+
+            return result;
         }
-        else
-        {
-            customer = await _dbContext.FindAsync<Customer>(request.Id);
-        }
-
-        customer.CustomerName = request.Title;
-        customer.Id = request.UserId;
-
-        await _dbContext.SaveChangesAsync();
-
-        return result;
     }
 }

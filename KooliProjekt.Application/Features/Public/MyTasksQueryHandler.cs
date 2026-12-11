@@ -2,45 +2,36 @@
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Dto;
 using KooliProjekt.Application.Infrastructure;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Public
 {
-    public class MyTasksQueryHandler
-        : IRequestHandler<MyTasksQuery, OperationResult<List<TaskDto>>>
+    public class MyTasksQueryHandler : IRequestHandler<MyTasksQuery, OperationResult<List<TaskDto>>>
     {
-        private readonly ApplicationDbContext _dbContext;
+        private readonly ITaskRepository _repository;
         private readonly IUserProvider _userProvider;
 
-        public MyTasksQueryHandler(
-            ApplicationDbContext dbContext,
-            IUserProvider userProvider)
+        public MyTasksQueryHandler(ITaskRepository repository, IUserProvider userProvider)
         {
-            _dbContext = dbContext;
+            _repository = repository;
             _userProvider = userProvider;
         }
 
-        public async Task<OperationResult<List<TaskDto>>> Handle(
-            MyTasksQuery request,
-            CancellationToken cancellationToken)
+        public async Task<OperationResult<List<TaskDto>>> Handle(MyTasksQuery request, CancellationToken cancellationToken)
         {
             var userId = _userProvider.UserId();
 
             if (userId == null)
-            {
-                return new OperationResult<List<TaskDto>>()
-                    .AddError("User is not authenticated.");
-            }
+                return new OperationResult<List<TaskDto>>().AddError("User is not authenticated.");
 
-            var tasks = await _dbContext.Tasks
-                .AsNoTracking()
-                .Where(t => t.ProjektId != null &&
-                            t.Projekt.CustomerId == userId.Value)
+            var page = await _repository.ListAsync(1, int.MaxValue);
+
+            var tasks = page.Results
+                .Where(t => t.ProjektId != null && t.Projekt != null && t.Projekt.CustomerId == userId.Value)
                 .Select(t => new TaskDto
                 {
                     Id = t.Id,
@@ -53,7 +44,7 @@ namespace KooliProjekt.Application.Features.Public
                     FixedPrice = t.FixedPrice,
                     ProjektId = t.ProjektId
                 })
-                .ToListAsync(cancellationToken);
+                .ToList();
 
             return new OperationResult<List<TaskDto>>(tasks);
         }

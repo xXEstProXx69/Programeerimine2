@@ -1,50 +1,44 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Worklog
 {
     public class SaveLogCommandHandler : IRequestHandler<SaveLogCommand, OperationResult>
     {
-        private readonly ApplicationDbContext _dbContext;
+        private readonly IWorkLogRepository _repository;
 
-        public SaveLogCommandHandler(ApplicationDbContext dbContext)
+        public SaveLogCommandHandler(IWorkLogRepository repository)
         {
-            _dbContext = dbContext;
+            _repository = repository;
         }
 
         public async Task<OperationResult> Handle(SaveLogCommand request, CancellationToken cancellationToken)
         {
             var result = new OperationResult();
-
-            var userExists = await _dbContext.WorkLogs
-                .AnyAsync(user => user.Id == request.UserId);
-            if (!userExists)
-            {
-                return result.AddPropertyError("UserId", "Cannot find user with ID " + request.UserId);
-            }
-
-            var log = new WorkLog();
+            WorkLog log;
 
             if (request.Id == 0)
             {
-                _dbContext.Add(log);
+                log = new WorkLog();
             }
             else
             {
-                log = await _dbContext.FindAsync<WorkLog>(request.Id);
+                log = await _repository.GetByIdAsync(request.Id);
+
+                if (log == null)
+                    return result.AddPropertyError("Id", "Cannot find work log with ID " + request.Id);
             }
 
-            log.Id = request.UserId;
             log.Description = request.Description;
 
-            await _dbContext.SaveChangesAsync();
+            if (request.Id == 0)
+                await _repository.AddAsync(log);
+            else
+                await _repository.UpdateAsync(log);
 
             return result;
         }

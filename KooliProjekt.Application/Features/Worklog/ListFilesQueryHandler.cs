@@ -1,35 +1,32 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Files;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Worklog
 {
     public class ListFilesQueryHandler : IRequestHandler<ListFilesQuery, OperationResult<List<string>>>
     {
-        private readonly ApplicationDbContext _dbContext;
+        private readonly IWorkLogRepository _repository;
         private readonly IFileClient _fileClient;
 
-        public ListFilesQueryHandler(ApplicationDbContext dbContext, IFileClient fileClient)
+        public ListFilesQueryHandler(IWorkLogRepository repository, IFileClient fileClient)
         {
-            _dbContext = dbContext;
+            _repository = repository;
             _fileClient = fileClient;
         }
 
         public async Task<OperationResult<List<string>>> Handle(ListFilesQuery request, CancellationToken cancellationToken)
         {
-            var exists = await _dbContext.WorkLogs.AnyAsync(
-                e => e.Id == request.Id, cancellationToken);
+            var entity = await _repository.GetByIdAsync(request.Id);
 
-            if (!exists)
+            if (entity == null)
                 return new OperationResult<List<string>>().AddError("Work log not found.");
 
             var fileStore = $"{FileStore.WorkLogs}/{request.Id}";
-
             var files = await _fileClient.List(fileStore);
 
             return new OperationResult<List<string>>(new List<string>(files));

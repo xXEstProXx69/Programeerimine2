@@ -1,35 +1,23 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Projects
 {
     public class DeleteProjektCommandHandler : IRequestHandler<DeleteProjektCommand, OperationResult>
     {
-        private readonly ApplicationDbContext _dbContext;
+        private readonly IProjektRepository _repository;
 
-        public DeleteProjektCommandHandler(ApplicationDbContext dbContext)
+        public DeleteProjektCommandHandler(IProjektRepository repository)
         {
-            _dbContext = dbContext;
+            _repository = repository;
         }
 
         public async Task<OperationResult> Handle(DeleteProjektCommand request, CancellationToken cancellationToken)
         {
-            await _dbContext.Projekts
-                .Where(item => item.Id == request.Id)
-                .ExecuteDeleteAsync();
-
-            await _dbContext.Projekts
-                .Where(list => list.Id == request.Id)
-                .ExecuteDeleteAsync();
-
+            await _repository.DeleteAsync(request.Id);
             return new OperationResult();
         }
     }

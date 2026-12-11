@@ -1,30 +1,27 @@
 ﻿using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Dto;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Customers
 {
     public class CustomerQueryHandler
         : IRequestHandler<CustomerQuery, OperationResult<CustomerDto>>
     {
-        private readonly ApplicationDbContext _dbContext;
+        private readonly ICustomerRepository _customerRepository;
 
-        public CustomerQueryHandler(ApplicationDbContext dbContext)
+        public CustomerQueryHandler(ICustomerRepository customerRepository)
         {
-            _dbContext = dbContext;
+            _customerRepository = customerRepository;
         }
 
         public async Task<OperationResult<CustomerDto>> Handle(
             CustomerQuery request,
             CancellationToken cancellationToken)
         {
-            var customer = await _dbContext.Customers
-                .AsNoTracking()
-                .FirstOrDefaultAsync(c => c.Id == request.Id, cancellationToken);
+            var customer = await _customerRepository.GetByIdAsync(request.Id);
 
             if (customer == null)
             {

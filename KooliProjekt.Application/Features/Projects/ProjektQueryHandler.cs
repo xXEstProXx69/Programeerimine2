@@ -1,32 +1,27 @@
 ﻿using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Dto;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Projects
 {
     public class ProjektQueryHandler
         : IRequestHandler<ProjektQuery, OperationResult<ProjektDto>>
     {
-        private readonly ApplicationDbContext _dbContext;
+        private readonly IProjektRepository _projektRepository;
 
-        public ProjektQueryHandler(ApplicationDbContext dbContext)
+        public ProjektQueryHandler(IProjektRepository projektRepository)
         {
-            _dbContext = dbContext;
+            _projektRepository = projektRepository;
         }
 
         public async Task<OperationResult<ProjektDto>> Handle(
             ProjektQuery request,
             CancellationToken cancellationToken)
         {
-            var projekt = await _dbContext.Projekts
-                .AsNoTracking()
-                .FirstOrDefaultAsync(
-                    p => p.Id == request.Id,
-                    cancellationToken);
+            var projekt = await _projektRepository.GetByIdAsync(request.Id);
 
             if (projekt == null)
             {

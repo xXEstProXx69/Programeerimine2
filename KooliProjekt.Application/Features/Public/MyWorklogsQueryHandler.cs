@@ -2,45 +2,36 @@
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Dto;
 using KooliProjekt.Application.Infrastructure;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Public
 {
-    public class MyWorklogsQueryHandler
-        : IRequestHandler<MyWorklogsQuery, OperationResult<List<WorkLogDto>>>
+    public class MyWorklogsQueryHandler : IRequestHandler<MyWorklogsQuery, OperationResult<List<WorkLogDto>>>
     {
-        private readonly ApplicationDbContext _dbContext;
+        private readonly IWorkLogRepository _repository;
         private readonly IUserProvider _userProvider;
 
-        public MyWorklogsQueryHandler(
-            ApplicationDbContext dbContext,
-            IUserProvider userProvider)
+        public MyWorklogsQueryHandler(IWorkLogRepository repository, IUserProvider userProvider)
         {
-            _dbContext = dbContext;
+            _repository = repository;
             _userProvider = userProvider;
         }
 
-        public async Task<OperationResult<List<WorkLogDto>>> Handle(
-            MyWorklogsQuery request,
-            CancellationToken cancellationToken)
+        public async Task<OperationResult<List<WorkLogDto>>> Handle(MyWorklogsQuery request, CancellationToken cancellationToken)
         {
             var userId = _userProvider.UserId();
 
             if (userId == null)
-            {
-                return new OperationResult<List<WorkLogDto>>()
-                    .AddError("User is not authenticated.");
-            }
+                return new OperationResult<List<WorkLogDto>>().AddError("User is not authenticated.");
 
-            var worklogs = await _dbContext.WorkLogs
-                .AsNoTracking()
-                .Where(w => w.Task.ProjektId != null &&
-                            w.Task.Projekt.CustomerId == userId.Value)
+            var page = await _repository.ListAsync(1, int.MaxValue);
+
+            var logs = page.Results
+                .Where(w => w.Task != null && w.Task.Projekt != null && w.Task.Projekt.CustomerId == userId.Value)
                 .Select(w => new WorkLogDto
                 {
                     Id = w.Id,
@@ -49,9 +40,9 @@ namespace KooliProjekt.Application.Features.Public
                     Worker = w.Worker,
                     Description = w.Description
                 })
-                .ToListAsync(cancellationToken);
+                .ToList();
 
-            return new OperationResult<List<WorkLogDto>>(worklogs);
+            return new OperationResult<List<WorkLogDto>>(logs);
         }
     }
 }

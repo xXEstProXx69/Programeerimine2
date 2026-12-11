@@ -1,32 +1,27 @@
 ﻿using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Dto;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Worklog
 {
     public class WorklogQueryHandler
         : IRequestHandler<WorklogQuery, OperationResult<WorkLogDto>>
     {
-        private readonly ApplicationDbContext _dbContext;
+        private readonly IWorkLogRepository _workLogRepository;
 
-        public WorklogQueryHandler(ApplicationDbContext dbContext)
+        public WorklogQueryHandler(IWorkLogRepository workLogRepository)
         {
-            _dbContext = dbContext;
+            _workLogRepository = workLogRepository;
         }
 
         public async Task<OperationResult<WorkLogDto>> Handle(
             WorklogQuery request,
             CancellationToken cancellationToken)
         {
-            var workLog = await _dbContext.WorkLogs
-                .AsNoTracking()
-                .FirstOrDefaultAsync(
-                    w => w.Id == request.Id,
-                    cancellationToken);
+            var workLog = await _workLogRepository.GetByIdAsync(request.Id);
 
             if (workLog == null)
             {

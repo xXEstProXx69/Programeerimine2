@@ -2,42 +2,47 @@
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Dto;
 using KooliProjekt.Application.Infrastructure.Paging;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Tasks
 {
-    public class ListTaskQueryHandler : IRequestHandler<ListTaskQuery, OperationResult<PagedResult<TaskListDto>>>
+    public class ListTaskQueryHandler
+        : IRequestHandler<ListTaskQuery, OperationResult<PagedResult<TaskListDto>>>
     {
-        private readonly ApplicationDbContext _dbContext;
+        private readonly ITaskRepository _taskRepository;
 
-        public ListTaskQueryHandler(ApplicationDbContext dbContext)
+        public ListTaskQueryHandler(ITaskRepository taskRepository)
         {
-            _dbContext = dbContext;
+            _taskRepository = taskRepository;
         }
 
         public async Task<OperationResult<PagedResult<TaskListDto>>> Handle(
             ListTaskQuery request,
             CancellationToken cancellationToken)
         {
-            var query = _dbContext.Tasks
-                .AsNoTracking()
-                .Select(t => new TaskListDto
+            var value = await _taskRepository.ListAsync(
+                request.Page,
+                request.PageSize);
+
+            var result = new PagedResult<TaskListDto>
+            {
+                CurrentPage = value.CurrentPage,
+                PageSize = value.PageSize,
+                PageCount = value.PageCount,
+                RowCount = value.RowCount,
+                Results = value.Results.Select(t => new TaskListDto
                 {
                     Id = t.Id,
                     Title = t.Title,
                     Start = t.Start,
                     Worker = t.Worker,
                     IsCompleted = t.IsCompleted
-                });
-
-            var result = await query.GetPagedAsync(
-                request.Page,
-                request.PageSize);
+                }).ToList()
+            };
 
             return new OperationResult<PagedResult<TaskListDto>>(result);
         }

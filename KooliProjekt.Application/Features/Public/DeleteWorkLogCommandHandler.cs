@@ -1,55 +1,43 @@
-﻿
+﻿using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Public
 {
-    public class DeleteWorkLogCommandHandler
-        : IRequestHandler<DeleteWorkLogCommand, OperationResult>
+    public class DeleteWorkLogCommandHandler : IRequestHandler<DeleteWorkLogCommand, OperationResult>
     {
-        private readonly ApplicationDbContext _dbContext;
+        private readonly IWorkLogRepository _repository;
         private readonly IUserProvider _userProvider;
 
-        public DeleteWorkLogCommandHandler(
-            ApplicationDbContext dbContext,
-            IUserProvider userProvider)
+        public DeleteWorkLogCommandHandler(IWorkLogRepository repository, IUserProvider userProvider)
         {
-            _dbContext = dbContext;
+            _repository = repository;
             _userProvider = userProvider;
         }
 
-        public async Task<OperationResult> Handle(
-            DeleteWorkLogCommand request,
-            CancellationToken cancellationToken)
+        public async Task<OperationResult> Handle(DeleteWorkLogCommand request, CancellationToken cancellationToken)
         {
             var userId = _userProvider.UserId();
 
             if (userId == null)
-            {
-                return new OperationResult()
-                    .AddError("User is not authenticated.");
-            }
+                return new OperationResult().AddError("User is not authenticated.");
 
-            var workLog = await _dbContext.WorkLogs
-                .FirstOrDefaultAsync(
-                    w => w.Id == request.Id &&
-                         w.Task.ProjektId != null &&
-                         w.Task.Projekt.CustomerId == userId.Value,
-                    cancellationToken);
+            var page = await _repository.ListAsync(1, int.MaxValue);
 
-            if (workLog == null)
-            {
-                return new OperationResult()
-                    .AddError("Work log not found or you do not have access to it.");
-            }
+            var log = page.Results.FirstOrDefault(w =>
+                w.Id == request.Id &&
+                w.Task != null &&
+                w.Task.Projekt != null &&
+                w.Task.Projekt.CustomerId == userId.Value);
 
-            _dbContext.WorkLogs.Remove(workLog);
-            await _dbContext.SaveChangesAsync(cancellationToken);
+            if (log == null)
+                return new OperationResult().AddError("Work log not found or you do not have access to it.");
+
+            await _repository.DeleteAsync(log.Id);
 
             return new OperationResult();
         }

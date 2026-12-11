@@ -1,48 +1,32 @@
-﻿
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Files;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Projects
 {
-    public class AddFileCommandHandler
-        : IRequestHandler<AddFileCommand, OperationResult>
+    public class AddFileCommandHandler : IRequestHandler<AddFileCommand, OperationResult>
     {
-        private readonly ApplicationDbContext _dbContext;
+        private readonly IProjektRepository _repository;
         private readonly IFileClient _fileClient;
 
-        public AddFileCommandHandler(
-            ApplicationDbContext dbContext,
-            IFileClient fileClient)
+        public AddFileCommandHandler(IProjektRepository repository, IFileClient fileClient)
         {
-            _dbContext = dbContext;
+            _repository = repository;
             _fileClient = fileClient;
         }
 
-        public async Task<OperationResult> Handle(
-            AddFileCommand request,
-            CancellationToken cancellationToken)
+        public async Task<OperationResult> Handle(AddFileCommand request, CancellationToken cancellationToken)
         {
-            var projectExists = await _dbContext.Projekts
-                .AnyAsync(p => p.Id == request.Id, cancellationToken);
+            var entity = await _repository.GetByIdAsync(request.Id);
 
-            if (!projectExists)
-            {
-                return new OperationResult()
-                    .AddError("Project not found.");
-            }
+            if (entity == null)
+                return new OperationResult().AddError("Project not found.");
 
             var fileStore = $"{FileStore.Projects}/{request.Id}";
-
-            await _fileClient.Save(
-                request.FileName,
-                fileStore,
-                request.InputStream
-            );
+            await _fileClient.Save(request.FileName, fileStore, request.InputStream);
 
             return new OperationResult();
         }

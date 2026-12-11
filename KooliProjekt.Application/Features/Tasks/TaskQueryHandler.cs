@@ -1,32 +1,28 @@
-﻿
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Dto;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
+using TaskEntity = KooliProjekt.Application.Data.Task;
 
 namespace KooliProjekt.Application.Features.Tasks
 {
-    public class TaskQueryHandler : IRequestHandler<TaskQuery, OperationResult<TaskDto>>
+    public class TaskQueryHandler
+        : IRequestHandler<TaskQuery, OperationResult<TaskDto>>
     {
-        private readonly ApplicationDbContext _dbContext;
+        private readonly ITaskRepository _taskRepository;
 
-        public TaskQueryHandler(ApplicationDbContext dbContext)
+        public TaskQueryHandler(ITaskRepository taskRepository)
         {
-            _dbContext = dbContext;
+            _taskRepository = taskRepository;
         }
 
         public async Task<OperationResult<TaskDto>> Handle(
             TaskQuery request,
             CancellationToken cancellationToken)
         {
-            var task = await _dbContext.Tasks
-                .AsNoTracking()
-                .FirstOrDefaultAsync(
-                    t => t.Id == request.Id,
-                    cancellationToken);
+            var task = await _taskRepository.GetByIdAsync(request.Id);
 
             if (task == null)
             {

@@ -7,6 +7,7 @@ using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Infrastructure;
 using KooliProjekt.Application.Infrastructure.Files;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using KooliProjekt.Application.Data.Repositories;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -36,6 +37,17 @@ namespace KooliProjekt.WebAPI
             var applicationAssembly = typeof(ErrorHandlingBehavior<,>).Assembly;
 
             builder.Services.AddValidatorsFromAssembly(applicationAssembly);
+
+            builder.Services.AddDbContext<ApplicationDbContext>(options =>
+            {
+                options.UseSqlServer(connectionString);
+            });
+            builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
+            builder.Services.AddScoped<IProjektRepository, ProjektRepository>();
+            builder.Services.AddScoped<ITaskRepository, TaskRepository>();
+            builder.Services.AddScoped<IWorkLogRepository, WorkLogRepository>();
+
+            builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
             builder.Services.AddMediatR(config =>
             {

@@ -1,35 +1,23 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Worklog
 {
     public class DeleteLogCommandHandler : IRequestHandler<DeleteLogCommand, OperationResult>
     {
-        private readonly ApplicationDbContext _dbContext;
+        private readonly IWorkLogRepository _repository;
 
-        public DeleteLogCommandHandler(ApplicationDbContext dbContext)
+        public DeleteLogCommandHandler(IWorkLogRepository repository)
         {
-            _dbContext = dbContext;
+            _repository = repository;
         }
 
         public async Task<OperationResult> Handle(DeleteLogCommand request, CancellationToken cancellationToken)
         {
-            await _dbContext.WorkLogs
-                .Where(item => item.Id == request.Id)
-                .ExecuteDeleteAsync();
-
-            await _dbContext.WorkLogs
-                .Where(list => list.Id == request.Id)
-                .ExecuteDeleteAsync();
-
+            await _repository.DeleteAsync(request.Id);
             return new OperationResult();
         }
     }
