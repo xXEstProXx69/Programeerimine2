@@ -5,7 +5,7 @@ using System.Collections.Generic;
 
 namespace KooliProjekt.Application.Features.Public
 {
-    public class MyProjectsQuery : IRequest<OperationResult<List<ProjektDto>>>
+    public class GetMyProjectsQueryHandler
     {
     }
 }

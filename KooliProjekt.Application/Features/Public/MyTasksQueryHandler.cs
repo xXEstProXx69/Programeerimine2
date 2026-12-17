@@ -1,23 +1,24 @@
-﻿using System.Collections.Generic;
-using System.Linq;
+﻿using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data.Repositories;
+using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Dto;
 using KooliProjekt.Application.Infrastructure;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
+using System.Collections.Generic;
 
 namespace KooliProjekt.Application.Features.Public
 {
     public class MyTasksQueryHandler : IRequestHandler<MyTasksQuery, OperationResult<List<TaskDto>>>
     {
-        private readonly ITaskRepository _repository;
+        private readonly ApplicationDbContext _dbContext;
         private readonly IUserProvider _userProvider;
 
-        public MyTasksQueryHandler(ITaskRepository repository, IUserProvider userProvider)
+        public MyTasksQueryHandler(ApplicationDbContext dbContext, IUserProvider userProvider)
         {
-            _repository = repository;
+            _dbContext = dbContext;
             _userProvider = userProvider;
         }
 
@@ -28,10 +29,31 @@ namespace KooliProjekt.Application.Features.Public
             if (userId == null)
                 return new OperationResult<List<TaskDto>>().AddError("User is not authenticated.");
 
-            var page = await _repository.ListAsync(1, int.MaxValue);
+            var query = _dbContext.Tasks.AsNoTracking()
+                .Where(t => t.ProjektId != null && t.Projekt.CustomerId == userId.Value);
 
-            var tasks = page.Results
-                .Where(t => t.ProjektId != null && t.Projekt != null && t.Projekt.CustomerId == userId.Value)
+            if (!string.IsNullOrWhiteSpace(request.Title))
+            {
+                var title = request.Title.Trim();
+                query = query.Where(t => t.Title.Contains(title));
+            }
+
+            if (!string.IsNullOrWhiteSpace(request.Worker))
+            {
+                var worker = request.Worker.Trim();
+                query = query.Where(t => t.Worker.Contains(worker));
+            }
+
+            if (request.StartFrom.HasValue)
+                query = query.Where(t => t.Start >= request.StartFrom.Value);
+
+            if (request.StartTo.HasValue)
+                query = query.Where(t => t.Start < request.StartTo.Value.AddDays(1));
+
+            if (request.IsCompleted.HasValue)
+                query = query.Where(t => t.IsCompleted == request.IsCompleted.Value);
+
+            var tasks = await query.OrderByDescending(t => t.Id)
                 .Select(t => new TaskDto
                 {
                     Id = t.Id,
@@ -44,7 +66,7 @@ namespace KooliProjekt.Application.Features.Public
                     FixedPrice = t.FixedPrice,
                     ProjektId = t.ProjektId
                 })
-                .ToList();
+                .ToListAsync(cancellationToken);
 
             return new OperationResult<List<TaskDto>>(tasks);
         }

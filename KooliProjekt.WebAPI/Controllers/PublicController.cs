@@ -1,10 +1,8 @@
-﻿
-using KooliProjekt.Application.Features.Public;
+﻿using KooliProjekt.Application.Features.Public;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
-
 
 namespace KooliProjekt.WebAPI.Controllers
 {
@@ -19,17 +17,19 @@ namespace KooliProjekt.WebAPI.Controllers
         }
 
         [HttpGet("my-projects")]
-        public async Task<IActionResult> MyProjects()
+        public async Task<IActionResult> MyProjects([FromQuery] MyProjectsQuery query)
         {
-            var result = await _mediator.Send(new MyProjectsQuery());
+            var result = await _mediator.Send(query);
             return Result(result);
         }
+
         [HttpGet("my-tasks")]
-        public async Task<IActionResult> MyTasks()
+        public async Task<IActionResult> MyTasks([FromQuery] MyTasksQuery query)
         {
-            var result = await _mediator.Send(new MyTasksQuery());
+            var result = await _mediator.Send(query);
             return Result(result);
         }
+
         [HttpPut("my-tasks/{id}/complete")]
         public async Task<IActionResult> CompleteTask(int id)
         {
@@ -40,28 +40,31 @@ namespace KooliProjekt.WebAPI.Controllers
         }
 
         [HttpGet("my-worklogs")]
-        public async Task<IActionResult> MyWorklogs()
+        public async Task<IActionResult> MyWorklogs([FromQuery] MyWorklogsQuery query)
         {
-            var result = await _mediator.Send(new MyWorklogsQuery());
+            var result = await _mediator.Send(query);
             return Result(result);
         }
+
         [HttpPost("my-worklogs")]
         public async Task<IActionResult> CreateWorkLog(
-    [FromBody] CreateWorkLogCommand command)
+            [FromBody] CreateWorkLogCommand command)
         {
             var result = await _mediator.Send(command);
             return Result(result);
         }
+
         [HttpPut("my-worklogs/{id}")]
         public async Task<IActionResult> UpdateWorkLog(
-    int id,
-    [FromBody] UpdateWorkLogCommand command)
+            int id,
+            [FromBody] UpdateWorkLogCommand command)
         {
             command.Id = id;
 
             var result = await _mediator.Send(command);
             return Result(result);
         }
+
         [HttpDelete("my-worklogs/{id}")]
         public async Task<IActionResult> DeleteWorkLog(int id)
         {
@@ -70,6 +73,5 @@ namespace KooliProjekt.WebAPI.Controllers
 
             return Result(result);
         }
-
     }
 }
